@@ -130,6 +130,7 @@ export async function getCallForUser(user: SessionUser, callId: string) {
             select: {
               id: true,
               profileType: true,
+              profileName: true,
               verificationStatus: true,
               accessStatus: true,
               listingsActive: true,

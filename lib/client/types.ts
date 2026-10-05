@@ -136,6 +136,7 @@ export type CallDetailsResponse = {
           marketplace: {
             id: string;
             profileType: string | null;
+            profileName: string | null;
             verificationStatus: string | null;
             accessStatus: string | null;
             listingsActive: number;
@@ -211,10 +212,17 @@ export type ContactRow = {
   isBlocked: boolean;
   owner: { id: string; name: string } | null;
   callsCount: number;
-  lastCall: { startedAt: string; direction: CallDirection; status: CallStatus } | null;
+  lastCall: {
+    startedAt: string;
+    direction: CallDirection;
+    status: CallStatus;
+    user: { name: string } | null;
+  } | null;
   marketplace: {
     id: string;
     profileType: string | null;
+    profileName: string | null;
+    email: string | null;
     verificationStatus: string | null;
     accessStatus: string | null;
     listingsActive: number;

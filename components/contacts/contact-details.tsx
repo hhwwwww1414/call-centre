@@ -10,7 +10,8 @@ import { toast } from 'sonner';
 import { CallButton } from '@/components/calls/call-button';
 import { ContactActivity } from '@/components/contacts/contact-activity';
 import { readListPosition } from '@/components/contacts/list-position';
-import { MarketplacePanel } from '@/components/contacts/marketplace-panel';
+import { contactIdentity } from '@/components/contacts/contact-identity';
+import { MarketplacePanel, moderationNameClass } from '@/components/contacts/marketplace-panel';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -27,7 +28,7 @@ import { useContact, useTaskAssignees, useUpdateContact } from '@/lib/client/hoo
 import { ru } from '@/lib/i18n/ru';
 import { formatPhone } from '@/lib/phone';
 import { formatInZone } from '@/lib/time';
-import { formatDuration, pluralWithCount } from '@/lib/utils';
+import { cn, formatDuration, pluralWithCount } from '@/lib/utils';
 
 /** Карточка контакта = вся история общения (ТЗ 5.5). */
 export function ContactDetails({
@@ -92,6 +93,7 @@ export function ContactDetails({
   }
 
   const { contact, summary } = data;
+  const who = contactIdentity(contact);
 
   const save = () => {
     update.mutate(
@@ -133,16 +135,26 @@ export function ContactDetails({
           <ArrowLeft aria-hidden />
           {ru.common.back}
         </Button>
-        <Avatar name={contact.name ?? contact.company ?? '?'} className="size-11" />
+        <Avatar name={who.primary} className="size-11" />
         <div className="min-w-0 flex-1">
-          <p className="text-base font-semibold tracking-tight break-words text-[var(--foreground)] sm:text-lg">
-            {contact.name ?? formatPhone(contact.phoneE164)}
+          <p
+            className={cn(
+              'text-base font-semibold tracking-tight break-words sm:text-lg',
+              moderationNameClass(contact.marketplace) ?? 'text-[var(--foreground)]',
+            )}
+          >
+            {who.primary}
           </p>
-          {contact.name ? (
-            <p className="numeric text-2xs truncate text-[var(--text-muted)]">
-              {formatPhone(contact.phoneE164)}
-            </p>
-          ) : null}
+          <p className="numeric text-xs text-[var(--text-secondary)]">
+            {who.fio ? (
+              <>
+                <span className="text-[var(--text-muted)]">ФИО </span>
+                {who.fio}
+                <span className="text-[var(--text-muted)]"> · </span>
+              </>
+            ) : null}
+            {formatPhone(contact.phoneE164)}
+          </p>
         </div>
         {contact.isBlocked ? (
           <Badge tone="danger">
@@ -196,7 +208,7 @@ export function ContactDetails({
                 )
               }
             />
-            <Field label={ru.contacts.name} htmlFor="contact-name">
+            <Field label="ФИО" htmlFor="contact-name">
               <Input
                 id="contact-name"
                 value={form.name}

@@ -40,6 +40,9 @@ export async function GET(request: Request) {
       where.OR = [
         { name: { contains: search, mode: 'insensitive' } },
         { company: { contains: search, mode: 'insensitive' } },
+        // Никнейм и ФИО с площадки — менеджер ищет так, как клиента видят на vin2win
+        { marketplace: { profileName: { contains: search, mode: 'insensitive' } } },
+        { marketplace: { name: { contains: search, mode: 'insensitive' } } },
         { phoneE164: { contains: digits.length >= 3 ? digits.slice(-10) : search } },
       ];
     }
@@ -58,6 +61,8 @@ export async function GET(request: Request) {
           select: {
             id: true,
             profileType: true,
+            profileName: true,
+            email: true,
             verificationStatus: true,
             accessStatus: true,
             listingsActive: true,
@@ -69,7 +74,12 @@ export async function GET(request: Request) {
         _count: { select: { calls: true } },
         // Последний звонок по клиенту от любого менеджера — чтобы не звонить вдвоём
         calls: {
-          select: { startedAt: true, direction: true, status: true },
+          select: {
+            startedAt: true,
+            direction: true,
+            status: true,
+            user: { select: { name: true } },
+          },
           orderBy: { startedAt: 'desc' },
           take: 1,
         },

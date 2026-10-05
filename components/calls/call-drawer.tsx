@@ -17,7 +17,12 @@ import {
   OUTCOME_CHOICES,
   OUTCOME_RESULT,
 } from '@/components/calls/call-presentation';
-import { AccessBadge, MarketplaceTag } from '@/components/contacts/marketplace-panel';
+import { contactIdentity } from '@/components/contacts/contact-identity';
+import {
+  AccessBadge,
+  MarketplaceTag,
+  moderationNameClass,
+} from '@/components/contacts/marketplace-panel';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, SheetContent } from '@/components/ui/dialog';
@@ -82,7 +87,7 @@ function DrawerBody({
   const { call, history, marketplaceProfile } = data;
   const number = externalNumber(call);
   const contact = call.contact;
-  const name = contact?.name;
+  const who = contact ? contactIdentity({ ...contact, phoneE164: number }) : null;
   const meta = [
     ru.callDirection[call.direction],
     formatInZone(call.startedAt, timezone, 'short'),
@@ -101,9 +106,24 @@ function DrawerBody({
           <DirectionIcon direction={call.direction} status={call.status} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-base font-semibold tracking-tight text-[var(--foreground)]">
-            {name || <span className="text-[var(--text-muted)]">Без имени</span>}
+          <p
+            className={cn(
+              'truncate text-base font-semibold tracking-tight',
+              (contact && moderationNameClass(contact.marketplace)) ?? 'text-[var(--foreground)]',
+            )}
+          >
+            {who?.hasName ? (
+              who.primary
+            ) : (
+              <span className="text-[var(--text-muted)]">Без имени</span>
+            )}
           </p>
+          {who?.fio ? (
+            <p className="mt-0.5 truncate text-xs text-[var(--text-secondary)]">
+              <span className="text-[var(--text-muted)]">ФИО </span>
+              {who.fio}
+            </p>
+          ) : null}
           {/* Номер виден всегда, даже когда клиент подписан */}
           <p className="numeric mt-0.5 truncate text-sm text-[var(--text-secondary)]">
             {formatPhone(number)}
@@ -497,7 +517,7 @@ function ContactFields({
       <div className="grid gap-2 sm:grid-cols-2">
         <InlineField
           key={`name-${contact.id}-${contact.name ?? ''}`}
-          label="Имя или ФИО"
+          label="ФИО"
           initial={contact.name ?? ''}
           maxLength={120}
           onCommit={(value) => save('name', value)}

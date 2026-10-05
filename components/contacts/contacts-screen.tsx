@@ -13,9 +13,13 @@ import {
   restoreScroll,
   saveListPosition,
 } from '@/components/contacts/list-position';
+import { contactIdentity } from '@/components/contacts/contact-identity';
 import {
-  MarketplaceTag,
+  AccessBadge,
+  isOnline,
   moderationNameClass,
+  OnlineDot,
+  PROFILE_TYPE_LABEL,
   SEGMENT_LABEL,
 } from '@/components/contacts/marketplace-panel';
 import { Badge } from '@/components/ui/badge';
@@ -34,13 +38,13 @@ import { useContacts, useDebounced, useTaskAssignees } from '@/lib/client/hooks'
 import type { ContactRow } from '@/lib/client/types';
 import { ru } from '@/lib/i18n/ru';
 import { formatPhone } from '@/lib/phone';
-import { formatInZone } from '@/lib/time';
+import { formatRelative } from '@/lib/time';
 import { cn, pluralWithCount } from '@/lib/utils';
 
 const ALL_OWNERS = '__all__';
 const ALL_SEGMENTS = '__all__';
 
-export function ContactsScreen({ timezone, role }: { timezone: string; role: Role }) {
+export function ContactsScreen({ role }: { timezone: string; role: Role }) {
   const canAssign = role === 'ADMIN' || role === 'SUPERVISOR';
   const router = useRouter();
   const query = useSearchParams();
@@ -194,25 +198,22 @@ export function ContactsScreen({ timezone, role }: { timezone: string; role: Rol
                 <thead>
                   <tr className="text-2xs border-b border-[var(--border)] text-left text-[var(--text-muted)]">
                     <th scope="col" className="px-3 py-2.5 font-medium">
-                      {ru.contacts.columnName}
+                      Клиент
                     </th>
                     <th scope="col" className="px-3 py-2.5 font-medium">
-                      {ru.contacts.columnPhone}
-                    </th>
-                    <th scope="col" className="hidden px-3 py-2.5 font-medium lg:table-cell">
-                      {ru.contacts.columnCompany}
+                      Контакты
                     </th>
                     <th scope="col" className="px-3 py-2.5 font-medium">
                       {ru.contacts.columnOwner}
                     </th>
+                    <th scope="col" className="px-3 py-2.5 font-medium">
+                      Звонки
+                    </th>
+                    <th scope="col" className="hidden px-3 py-2.5 font-medium lg:table-cell">
+                      vin2win
+                    </th>
                     <th scope="col" className="hidden px-3 py-2.5 font-medium xl:table-cell">
                       {ru.contacts.columnNote}
-                    </th>
-                    <th scope="col" className="px-3 py-2.5 text-right font-medium">
-                      {ru.contacts.columnCalls}
-                    </th>
-                    <th scope="col" className="px-3 py-2.5 font-medium">
-                      {ru.contacts.columnLastCall}
                     </th>
                   </tr>
                 </thead>
@@ -229,52 +230,38 @@ export function ContactsScreen({ timezone, role }: { timezone: string; role: Rol
                           openContact(contact.id);
                         }
                       }}
-                      className="cursor-pointer border-b border-[var(--border)] transition-colors hover:bg-[var(--surface)]"
+                      className="cursor-pointer border-b border-[var(--border)] align-top transition-colors hover:bg-[var(--surface)]"
                     >
-                      <td className="max-w-52 px-3 py-2.5">
-                        <div className="flex items-center gap-2.5">
-                          <Avatar name={contact.name ?? contact.company ?? '?'} size="sm" />
-                          <span className="flex min-w-0 flex-col">
-                            <span
-                              className={cn(
-                                'truncate font-medium',
-                                moderationNameClass(contact.marketplace) ??
-                                  'text-[var(--foreground)]',
-                              )}
-                            >
-                              {contact.name || contact.company || 'Без имени'}
-                            </span>
-                            <MarketplaceTag account={contact.marketplace} />
-                          </span>
-                          {contact.isBlocked ? (
-                            <Badge tone="danger">
-                              <Ban className="size-3" aria-hidden />
-                              {ru.contacts.blocked}
-                            </Badge>
-                          ) : null}
-                        </div>
+                      <td className="max-w-72 px-3 py-3">
+                        <ClientCell contact={contact} />
                       </td>
-                      <td className="numeric px-3 py-2.5 whitespace-nowrap text-[var(--text-secondary)]">
-                        {formatPhone(contact.phoneE164)}
+                      <td className="px-3 py-3">
+                        <p className="numeric whitespace-nowrap text-[var(--foreground)]">
+                          {formatPhone(contact.phoneE164)}
+                        </p>
+                        {contact.marketplace?.email ? (
+                          <p className="text-2xs mt-0.5 max-w-48 truncate text-[var(--text-muted)]">
+                            {contact.marketplace.email}
+                          </p>
+                        ) : null}
                       </td>
-                      <td className="hidden max-w-40 truncate px-3 py-2.5 text-[var(--text-secondary)] lg:table-cell">
-                        {contact.company ?? '—'}
+                      <td className="px-3 py-3">
+                        <OwnerCell owner={contact.owner} />
                       </td>
-                      <td className="max-w-40 truncate px-3 py-2.5 text-[var(--text-secondary)]">
-                        {contact.owner?.name ?? (
-                          <span className="text-[var(--text-muted)]">{ru.contacts.ownerNone}</span>
+                      <td className="px-3 py-3">
+                        <CallsCell contact={contact} />
+                      </td>
+                      <td className="hidden px-3 py-3 lg:table-cell">
+                        <PlatformCell account={contact.marketplace} />
+                      </td>
+                      <td className="hidden max-w-64 px-3 py-3 xl:table-cell">
+                        {contact.note ? (
+                          <p className="line-clamp-2 text-[var(--text-secondary)]">
+                            {contact.note}
+                          </p>
+                        ) : (
+                          <span className="text-[var(--text-muted)]">—</span>
                         )}
-                      </td>
-                      <td className="hidden max-w-64 truncate px-3 py-2.5 text-[var(--text-muted)] xl:table-cell">
-                        {contact.note ?? '—'}
-                      </td>
-                      <td className="numeric px-3 py-2.5 text-right text-[var(--foreground)]">
-                        {contact.callsCount}
-                      </td>
-                      <td className="numeric px-3 py-2.5 whitespace-nowrap text-[var(--text-muted)]">
-                        {contact.lastCall
-                          ? formatInZone(contact.lastCall.startedAt, timezone, 'datetime')
-                          : '—'}
                       </td>
                     </tr>
                   ))}
@@ -287,7 +274,6 @@ export function ContactsScreen({ timezone, role }: { timezone: string; role: Rol
                 <ContactCard
                   key={contact.id}
                   contact={contact}
-                  timezone={timezone}
                   onOpen={() => openContact(contact.id)}
                 />
               ))}
@@ -312,57 +298,131 @@ export function ContactsScreen({ timezone, role }: { timezone: string; role: Rol
   );
 }
 
-function ContactCard({
-  contact,
-  timezone,
-  onOpen,
-}: {
-  contact: ContactRow;
-  timezone: string;
-  onOpen: () => void;
-}) {
+/** Никнейм первым, под ним ФИО — так клиента видят и на площадке, и в CRM. */
+function ClientCell({ contact }: { contact: ContactRow }) {
+  const who = contactIdentity(contact);
   return (
-    <li className="surface-card">
-      <button type="button" onClick={onOpen} className="flex w-full flex-col gap-1.5 p-3 text-left">
-        <div className="flex items-start justify-between gap-2">
-          <span className="min-w-0">
-            <span
-              className={cn(
-                'block truncate text-sm font-medium',
-                moderationNameClass(contact.marketplace) ?? 'text-[var(--foreground)]',
-              )}
-            >
-              {contact.name ?? formatPhone(contact.phoneE164)}
-            </span>
-            {contact.name ? (
-              <span className="numeric text-2xs block truncate text-[var(--text-muted)]">
-                {formatPhone(contact.phoneE164)}
-              </span>
-            ) : null}
-            <MarketplaceTag account={contact.marketplace} className="mt-0.5" />
+    <div className="flex items-start gap-2.5">
+      <Avatar name={who.primary} size="sm" />
+      <div className="min-w-0">
+        <p className="flex items-center gap-1.5">
+          <span
+            className={cn(
+              'truncate text-sm font-semibold',
+              moderationNameClass(contact.marketplace) ?? 'text-[var(--foreground)]',
+              !who.hasName && 'numeric font-medium text-[var(--text-secondary)]',
+            )}
+          >
+            {who.primary}
           </span>
           {contact.isBlocked ? (
             <Badge tone="danger">
               <Ban className="size-3" aria-hidden />
+              {ru.contacts.blocked}
             </Badge>
           ) : null}
-        </div>
+        </p>
+        {who.fio ? (
+          <p className="text-2xs mt-0.5 truncate text-[var(--text-secondary)]">
+            <span className="text-[var(--text-muted)]">ФИО </span>
+            {who.fio}
+          </p>
+        ) : null}
+        {contact.company && contact.company !== who.primary ? (
+          <p className="text-2xs mt-0.5 truncate text-[var(--text-muted)]">{contact.company}</p>
+        ) : null}
+      </div>
+    </div>
+  );
+}
 
-        <div className="text-2xs flex items-center gap-2 text-[var(--text-muted)]">
-          {contact.lastCall ? (
-            <>
-              <DirectionIcon
-                direction={contact.lastCall.direction}
-                status={contact.lastCall.status}
-                className="size-3"
-              />
-              <span className="numeric">
-                {formatInZone(contact.lastCall.startedAt, timezone, 'short')}
-              </span>
-              <span>·</span>
-            </>
-          ) : null}
-          <span>{pluralWithCount(contact.callsCount, 'звонок', 'звонка', 'звонков')}</span>
+function OwnerCell({ owner }: { owner: ContactRow['owner'] }) {
+  return owner ? (
+    <span className="flex items-center gap-2 whitespace-nowrap text-[var(--foreground)]">
+      <Avatar name={owner.name} size="sm" className="size-6 text-[10px]" />
+      {owner.name}
+    </span>
+  ) : (
+    <Badge tone="attention">{ru.contacts.ownerNone}</Badge>
+  );
+}
+
+function CallsCell({ contact }: { contact: ContactRow }) {
+  if (!contact.callsCount) return <span className="text-[var(--text-muted)]">Не звонили</span>;
+  return (
+    <div className="whitespace-nowrap">
+      <p className="numeric font-semibold text-[var(--foreground)]">
+        {pluralWithCount(contact.callsCount, 'звонок', 'звонка', 'звонков')}
+      </p>
+      {contact.lastCall ? (
+        <p className="text-2xs mt-0.5 flex items-center gap-1 text-[var(--text-muted)]">
+          <DirectionIcon
+            direction={contact.lastCall.direction}
+            status={contact.lastCall.status}
+            className="size-3"
+          />
+          {formatRelative(contact.lastCall.startedAt)}
+          {contact.lastCall.user ? ` · ${contact.lastCall.user.name}` : ''}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** Состояние на площадке: доступ, объявления, когда был в сети. */
+function PlatformCell({ account }: { account: ContactRow['marketplace'] }) {
+  if (!account || account.removedAt) return <span className="text-[var(--text-muted)]">—</span>;
+  const online = isOnline(account.lastOnlineAt);
+  const seen = account.lastOnlineAt ?? account.lastSeenAt;
+  return (
+    <div className="flex flex-col items-start gap-1">
+      <span className="flex flex-wrap items-center gap-1.5">
+        <AccessBadge account={account} />
+        {account.profileType ? (
+          <span className="text-2xs text-[var(--text-muted)]">
+            {PROFILE_TYPE_LABEL[account.profileType]}
+          </span>
+        ) : null}
+      </span>
+      <span className="text-2xs numeric flex items-center gap-1 whitespace-nowrap text-[var(--text-secondary)]">
+        {pluralWithCount(account.listingsActive, 'объявление', 'объявления', 'объявлений')}
+        <span className="text-[var(--text-muted)]">·</span>
+        {online ? (
+          <span className="inline-flex items-center gap-1 text-[var(--success)]">
+            <OnlineDot /> в сети
+          </span>
+        ) : (
+          <span className="text-[var(--text-muted)]">
+            {seen ? `был ${formatRelative(seen)}` : 'не заходил'}
+          </span>
+        )}
+      </span>
+    </div>
+  );
+}
+
+function ContactCard({ contact, onOpen }: { contact: ContactRow; onOpen: () => void }) {
+  return (
+    <li className="surface-card">
+      <button type="button" onClick={onOpen} className="flex w-full flex-col gap-3 p-3.5 text-left">
+        <div className="flex flex-col gap-1.5">
+          <ClientCell contact={contact} />
+          {/* На узком экране номер не помещается справа — ставим под имя */}
+          <p className="numeric truncate pl-[2.375rem] text-xs text-[var(--text-secondary)]">
+            {formatPhone(contact.phoneE164)}
+            {contact.marketplace?.email ? (
+              <span className="text-[var(--text-muted)]"> · {contact.marketplace.email}</span>
+            ) : null}
+          </p>
+        </div>
+        {contact.marketplace && !contact.marketplace.removedAt ? (
+          <PlatformCell account={contact.marketplace} />
+        ) : null}
+        <div className="text-2xs flex items-center justify-between gap-3 border-t border-[var(--border)] pt-2.5">
+          <OwnerCell owner={contact.owner} />
+          <span className="text-right">
+            <CallsCell contact={contact} />
+          </span>
         </div>
       </button>
     </li>
