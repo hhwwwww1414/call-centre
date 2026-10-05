@@ -323,10 +323,7 @@ function ClientCell({ contact }: { contact: ContactRow }) {
           ) : null}
         </p>
         {who.fio ? (
-          <p className="text-2xs mt-0.5 truncate text-[var(--text-secondary)]">
-            <span className="text-[var(--text-muted)]">ФИО </span>
-            {who.fio}
-          </p>
+          <p className="text-2xs mt-0.5 truncate text-[var(--text-secondary)]">{who.fio}</p>
         ) : null}
         {contact.company && contact.company !== who.primary ? (
           <p className="text-2xs mt-0.5 truncate text-[var(--text-muted)]">{contact.company}</p>

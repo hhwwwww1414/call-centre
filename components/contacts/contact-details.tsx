@@ -148,7 +148,6 @@ export function ContactDetails({
           <p className="numeric text-xs text-[var(--text-secondary)]">
             {who.fio ? (
               <>
-                <span className="text-[var(--text-muted)]">ФИО </span>
                 {who.fio}
                 <span className="text-[var(--text-muted)]"> · </span>
               </>

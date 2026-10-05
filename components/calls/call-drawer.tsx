@@ -119,10 +119,7 @@ function DrawerBody({
             )}
           </p>
           {who?.fio ? (
-            <p className="mt-0.5 truncate text-xs text-[var(--text-secondary)]">
-              <span className="text-[var(--text-muted)]">ФИО </span>
-              {who.fio}
-            </p>
+            <p className="mt-0.5 truncate text-xs text-[var(--text-secondary)]">{who.fio}</p>
           ) : null}
           {/* Номер виден всегда, даже когда клиент подписан */}
           <p className="numeric mt-0.5 truncate text-sm text-[var(--text-secondary)]">
