@@ -357,3 +357,18 @@ export type TelephonyStatusResponse = {
   lastCall: { startedAt: string; provider: string; status: CallStatus } | null;
   callsLast24h: number;
 };
+
+export type TranscriptSpeaker = 'manager' | 'client' | 'unknown';
+
+export type TranscriptionResponse = {
+  enabled: boolean;
+  canRetry: boolean;
+  transcript: {
+    status: 'PENDING' | 'PROCESSING' | 'READY' | 'FAILED';
+    segments: Array<{ speaker: TranscriptSpeaker; startMs: number; endMs: number; text: string }>;
+    model: string | null;
+    errorCode: string | null;
+    completedAt: string | null;
+    updatedAt: string;
+  } | null;
+};

@@ -3,6 +3,7 @@ import { CallStatus } from '@prisma/client';
 import { prisma } from '@/lib/db';
 import { logger } from '@/lib/logger';
 import { isStorageConfigured, putObject } from '@/lib/storage/s3';
+import { scheduleTranscription } from '@/lib/transcription/queue';
 
 /**
  * Перенос записи от провайдера в наше S3. Провайдер готовит файл не сразу
@@ -51,6 +52,8 @@ export async function archiveRecording(callId: string): Promise<boolean> {
       data: { recordingKey: key, recordingReady: true },
     });
     logger.info({ callId, bytes: body.byteLength }, 'запись перенесена в S3');
+    // Расшифровка — только когда запись уже у нас: воркер берёт файл из S3
+    scheduleTranscription(call.id);
     return true;
   } finally {
     inFlight.delete(callId);

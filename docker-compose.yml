@@ -33,6 +33,36 @@ services:
     security_opt:
       - no-new-privileges:true
 
+  # Воркер транскрибации записей (docs/CALL_TRANSCRIPTION.md). Отдельный
+  # контейнер: распознавание не идёт в процессе Next.js, а падение воркера
+  # не трогает CRM. Ровно один экземпляр — одна запись за раз.
+  transcriber:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: transcriber
+    image: vin2win-crm-transcriber:${BUILD_VERSION:-latest}
+    container_name: vin2win-crm-transcriber
+    restart: unless-stopped
+    # ffmpeg и whisper — дочерние процессы, init подбирает зомби
+    init: true
+    env_file:
+      - .env
+    environment:
+      TZ: ${TZ:-Europe/Moscow}
+    # При конкуренции за CPU уступает веб-приложению (у него вес 1024)
+    cpu_shares: 256
+    mem_limit: 1g
+    # Мягкая остановка: воркер возвращает текущую запись в очередь
+    stop_grace_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '5'
+    security_opt:
+      - no-new-privileges:true
+
   # Разовый контейнер под миграции: в нём есть Prisma CLI, которого
   # намеренно нет в рантайм-образе. Запускается только из deploy.sh
   # (`docker compose run --rm migrate`), сам по себе не поднимается.

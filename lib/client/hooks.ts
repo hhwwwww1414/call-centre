@@ -25,6 +25,7 @@ import type {
   ContactListResponse,
   StatsResponse,
   TelephonyStatusResponse,
+  TranscriptionResponse,
   UserRow,
 } from '@/lib/client/types';
 
@@ -45,6 +46,25 @@ export function useCall(id: string | null) {
     queryKey: ['calls', 'detail', id],
     queryFn: () => apiFetch<CallDetailsResponse>(`/api/calls/${id}`),
     enabled: Boolean(id),
+  });
+}
+
+/** Ключ под ['calls'] — realtime-событие звонка обновляет и расшифровку. */
+export function useCallTranscription(id: string | null) {
+  return useQuery({
+    queryKey: ['calls', 'transcription', id],
+    queryFn: () => apiFetch<TranscriptionResponse>(`/api/calls/${id}/transcription`),
+    enabled: Boolean(id),
+  });
+}
+
+export function useRetryTranscription(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      apiFetch<{ ok: true }>(`/api/calls/${id}/transcription/retry`, { method: 'POST' }),
+    onSuccess: () =>
+      void queryClient.invalidateQueries({ queryKey: ['calls', 'transcription', id] }),
   });
 }
 

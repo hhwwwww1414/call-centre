@@ -278,17 +278,27 @@ model Task {
 }
 
 model CallTranscript {
-  id        String   @id @default(cuid())
-  callId    String   @unique
-  call      Call     @relation(fields: [callId], references: [id], onDelete: Cascade)
-  status    String   @default("PENDING") // PENDING | PROCESSING | READY | FAILED
-  language  String   @default("ru")
-  fullText  String?
-  segments  Json? // [{ speaker, startMs, endMs, text }]
-  summary   String?
-  provider  String?
+  id       String  @id @default(cuid())
+  callId   String  @unique
+  call     Call    @relation(fields: [callId], references: [id], onDelete: Cascade)
+  status   String  @default("PENDING") // PENDING | PROCESSING | READY | FAILED
+  language String  @default("ru")
+  fullText String?
+  segments Json? // [{ speaker, startMs, endMs, text }]
+  summary  String?
+  provider String? // whisper.cpp
+  model    String? // фактическая модель, например base-q5
+
+  attempts     Int       @default(0)
+  errorCode    String? // безопасный код последней ошибки
+  errorMessage String? // техническое сообщение без URL, токенов и персональных данных
+  startedAt    DateTime? // начало последней обработки
+  completedAt  DateTime? // последнее успешное завершение
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([status, updatedAt])
 }
 
 model AuditLog {

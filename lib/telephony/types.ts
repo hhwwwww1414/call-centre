@@ -55,17 +55,3 @@ export type TelephonyStatus = {
   ok: boolean;
   message?: string;
 };
-
-/** Задел под транскрибацию (ТЗ 7.4) — интерфейс объявлен, реализация позже. */
-export interface TranscriptionProvider {
-  readonly name: string;
-  transcribe(recordingUrl: string): Promise<TranscriptResult>;
-}
-
-export type TranscriptResult = {
-  status: 'READY' | 'FAILED';
-  language: string;
-  fullText?: string;
-  segments?: Array<{ speaker: string; startMs: number; endMs: number; text: string }>;
-  summary?: string;
-};

@@ -3,20 +3,35 @@
 import { Download, Pause, Play } from 'lucide-react';
 import * as React from 'react';
 
+import { TranscriptButton, TranscriptPanel } from '@/components/calls/transcript-panel';
 import { Button } from '@/components/ui/button';
+import { useCallTranscription } from '@/lib/client/hooks';
 import { ru } from '@/lib/i18n/ru';
 import { cn, formatDuration } from '@/lib/utils';
 
 const SPEEDS = [1, 1.5, 2] as const;
 
-/** Плеер записи разговора: play/pause, перемотка, скорость, скачивание (ТЗ 5.4). */
-export function AudioPlayer({ src, className }: { src: string; className?: string }) {
+/**
+ * Плеер записи разговора: play/pause, перемотка, скорость, скачивание (ТЗ 5.4).
+ * С `callId` — ещё и расшифровка с переходом по таймкодам.
+ */
+export function AudioPlayer({
+  src,
+  callId,
+  className,
+}: {
+  src: string;
+  callId?: string;
+  className?: string;
+}) {
   const audioRef = React.useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = React.useState(false);
   const [current, setCurrent] = React.useState(0);
   const [duration, setDuration] = React.useState(0);
   const [speed, setSpeed] = React.useState<(typeof SPEEDS)[number]>(1);
   const [failed, setFailed] = React.useState(false);
+  const [transcriptOpen, setTranscriptOpen] = React.useState(false);
+  const transcription = useCallTranscription(callId ?? null);
 
   const toggle = () => {
     const audio = audioRef.current;
@@ -35,6 +50,11 @@ export function AudioPlayer({ src, className }: { src: string; className?: strin
     if (!audioRef.current) return;
     audioRef.current.currentTime = value;
     setCurrent(value);
+  };
+
+  const seekAndPlay = (value: number) => {
+    seek(value);
+    void audioRef.current?.play().catch(() => setFailed(true));
   };
 
   if (failed) {
@@ -99,7 +119,24 @@ export function AudioPlayer({ src, className }: { src: string; className?: strin
             {ru.calls.recordingDownload}
           </a>
         </Button>
+        {callId ? (
+          <TranscriptButton
+            data={transcription.data}
+            open={transcriptOpen}
+            onToggle={() => setTranscriptOpen((value) => !value)}
+          />
+        ) : null}
       </div>
+
+      {callId && transcriptOpen && transcription.data ? (
+        <TranscriptPanel
+          callId={callId}
+          data={transcription.data}
+          currentTime={current}
+          onSeek={seekAndPlay}
+          onClose={() => setTranscriptOpen(false)}
+        />
+      ) : null}
     </div>
   );
 }

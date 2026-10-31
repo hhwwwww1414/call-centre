@@ -28,6 +28,11 @@ export function isAdmin(role: Role): boolean {
   return role === Role.ADMIN;
 }
 
+/** Повторная расшифровка грузит единственный воркер — только руководству. */
+export function canRetryTranscription(role: Role): boolean {
+  return role === Role.ADMIN || role === Role.SUPERVISOR;
+}
+
 /**
  * Фильтр изоляции данных. Возвращает часть where-условия Prisma:
  * менеджеру подмешивается жёсткий userId, а всё, что пришло с клиента,

@@ -2,11 +2,17 @@ import { Role } from '@prisma/client';
 import { forbidden, redirect } from 'next/navigation';
 
 import { auth } from '@/auth';
-import { canSeeAllCalls, callScopeFilter, isAdmin, type SessionUser } from '@/lib/auth/scope';
+import {
+  canRetryTranscription,
+  canSeeAllCalls,
+  callScopeFilter,
+  isAdmin,
+  type SessionUser,
+} from '@/lib/auth/scope';
 import { prisma } from '@/lib/db';
 
 // Правила видимости живут в lib/auth/scope.ts — там же они и тестируются
-export { canSeeAllCalls, callScopeFilter, isAdmin };
+export { canRetryTranscription, canSeeAllCalls, callScopeFilter, isAdmin };
 export type { SessionUser };
 
 export class AuthError extends Error {

@@ -64,6 +64,53 @@ COPY scripts ./scripts
 
 CMD ["pnpm", "exec", "prisma", "migrate", "deploy"]
 
+# ─── whisper ────────────────────────────────────────────────────────────────
+# whisper.cpp для воркера транскрибации (docs/CALL_TRANSCRIPTION.md).
+# Собирается на том же сервере, где работает, поэтому GGML_NATIVE включён:
+# AVX2 заметно ускоряет распознавание на 2 vCPU.
+FROM alpine:3.22 AS whisper
+ARG WHISPER_VERSION=v1.9.5
+# Через пробел: base-q5_1 по умолчанию, small-q5_1 — после замера (ТЗ 2)
+ARG WHISPER_MODELS="base-q5_1"
+RUN apk add --no-cache build-base cmake git curl
+RUN git clone --depth 1 --branch "$WHISPER_VERSION" https://github.com/ggml-org/whisper.cpp /src
+WORKDIR /src
+RUN cmake -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF \
+      -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_SERVER=OFF -DGGML_NATIVE=ON && \
+    cmake --build build -j2 --target whisper-cli && \
+    install -D build/bin/whisper-cli /opt/whisper/bin/whisper-cli
+RUN set -eux; mkdir -p /opt/whisper/models; \
+    for model in $WHISPER_MODELS; do \
+      curl -fsSL -o "/opt/whisper/models/ggml-$model.bin" \
+        "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-$model.bin"; \
+    done; \
+    curl -fsSL -o /opt/whisper/models/ggml-silero-v5.1.2.bin \
+      https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin
+
+# ─── transcriber ────────────────────────────────────────────────────────────
+# Отдельный процесс воркера. Наследуется от deps, как и migrator: слои
+# node_modules общие, лишнего места на диске образ почти не занимает.
+FROM deps AS transcriber
+WORKDIR /app
+
+RUN apk add --no-cache ffmpeg libgomp libstdc++ tzdata
+
+COPY --from=whisper /opt/whisper /opt/whisper
+ENV PATH="/opt/whisper/bin:$PATH" \
+    WHISPER_MODELS_DIR=/opt/whisper/models \
+    NODE_ENV=production
+
+COPY tsconfig.json ./
+COPY lib ./lib
+COPY scripts ./scripts
+RUN pnpm exec prisma generate && \
+    mkdir -p /var/tmp/vin2win-transcription && \
+    chown node:node /var/tmp/vin2win-transcription
+
+USER node
+# tsx напрямую, без pnpm: corepack у пользователя node полез бы качать pnpm
+CMD ["./node_modules/.bin/tsx", "scripts/transcription-worker.ts"]
+
 # ─── runner ─────────────────────────────────────────────────────────────────
 FROM node:22-alpine AS runner
 WORKDIR /app

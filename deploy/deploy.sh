@@ -34,6 +34,9 @@ export BUILD_VERSION
 log "Версия сборки: $BUILD_VERSION"
 
 log 'Собираем образы'
+# Воркер транскрибации отдельно и первым: компиляция whisper.cpp параллельно
+# с next build не помещается в 4 ГБ памяти. Дальше его слои берутся из кэша
+docker compose build --build-arg "BUILD_VERSION=$BUILD_VERSION" transcriber
 docker compose --profile tools build --build-arg "BUILD_VERSION=$BUILD_VERSION"
 
 log 'Применяем миграции'

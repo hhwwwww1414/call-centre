@@ -143,7 +143,9 @@ function DrawerBody({
       <div className="flex-1 overflow-y-auto px-5 py-5">
         <div className="flex flex-col gap-6">
           {contact ? <ContactFields contact={contact} profileUrl={marketplaceProfile} /> : null}
-          {call.recordingReady ? <AudioPlayer src={`/api/calls/${call.id}/recording`} /> : null}
+          {call.recordingReady ? (
+            <AudioPlayer src={`/api/calls/${call.id}/recording`} callId={call.id} />
+          ) : null}
           <CallEditors call={call} />
           <ContactHistory
             history={history}

@@ -24,6 +24,7 @@ export type AuditAction =
   | 'call.test.generate'
   | 'call.result.update'
   | 'call.originate'
+  | 'call.transcription.retry'
   | 'task.create'
   | 'task.update'
   | 'task.cancel'

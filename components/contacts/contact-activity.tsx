@@ -338,7 +338,7 @@ function ContactCall({
       {expanded ? (
         <div id={`recording-${call.id}`} className="space-y-3 px-4 pb-4 sm:pr-5 sm:pl-16">
           {call.recordingReady ? (
-            <AudioPlayer key={call.id} src={`/api/calls/${call.id}/recording`} />
+            <AudioPlayer key={call.id} src={`/api/calls/${call.id}/recording`} callId={call.id} />
           ) : null}
           {/* Итог, резюме, комментарий и метки правятся прямо здесь — без перехода */}
           <div className="rounded-lg border border-[var(--border)] bg-[var(--card)] p-4">
