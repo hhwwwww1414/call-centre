@@ -129,7 +129,7 @@ async function recognize(
     ],
     {
       // Base на 2 vCPU укладывается в доли длительности; запас — на small
-      timeoutMs: Math.max(10 * 60_000, durationSec * 6_000),
+      timeoutMs: Math.ceil(Math.max(10 * 60_000, durationSec * 6_000)),
       signal,
       code: 'WHISPER_FAILED',
     },

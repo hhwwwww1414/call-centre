@@ -186,7 +186,10 @@ export class TranscriptionWorker {
       const error =
         err instanceof TranscriptionError
           ? err
-          : new TranscriptionError('INTERNAL', err instanceof Error ? err.name : 'ошибка');
+          : new TranscriptionError(
+              'INTERNAL',
+              err instanceof Error ? `${err.name}: ${err.message}` : 'ошибка',
+            );
       const final = !error.retryable || attempt >= this.config.maxAttempts;
       log.warn(
         { audioSec, elapsedMs: Date.now() - started, errorCode: error.code, final },
