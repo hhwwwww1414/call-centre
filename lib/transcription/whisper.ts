@@ -122,14 +122,14 @@ async function recognize(
       '--vad',
       '-vm',
       path.join(config.modelsDir, VAD_MODEL),
-      // Склейки с прошлым окном на телефонном звуке чаще порождают повторы
-      '-mc',
-      '0',
+      // Подсказка задаёт словарь: без неё название компании пишется как
+      // «Винтурин». Контекст (-mc) не обнуляем — иначе подсказка теряется
+      ...(config.prompt ? ['--prompt', config.prompt] : []),
       wav,
     ],
     {
-      // Base на 2 vCPU укладывается в доли длительности; запас — на small
-      timeoutMs: Math.ceil(Math.max(10 * 60_000, durationSec * 6_000)),
+      // large-v3-turbo на 2 vCPU — порядка 2–3× длительности канала
+      timeoutMs: Math.ceil(Math.max(15 * 60_000, durationSec * 10_000)),
       signal,
       code: 'WHISPER_FAILED',
     },

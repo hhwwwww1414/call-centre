@@ -52,7 +52,8 @@ services:
       TZ: ${TZ:-Europe/Moscow}
     # При конкуренции за CPU уступает веб-приложению (у него вес 1024)
     cpu_shares: 256
-    mem_limit: 1g
+    # large-v3-turbo держит в памяти ~900 МБ
+    mem_limit: 1600m
     # Мягкая остановка: воркер возвращает текущую запись в очередь
     stop_grace_period: 20s
     logging:

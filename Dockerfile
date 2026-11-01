@@ -70,8 +70,9 @@ CMD ["pnpm", "exec", "prisma", "migrate", "deploy"]
 # AVX2 заметно ускоряет распознавание на 2 vCPU.
 FROM alpine:3.22 AS whisper
 ARG WHISPER_VERSION=v1.9.5
-# Через пробел: base-q5_1 по умолчанию, small-q5_1 — после замера (ТЗ 2)
-ARG WHISPER_MODELS="base-q5_1"
+# Через пробел, имена файлов без ggml-/.bin. base/small на телефонном звуке
+# 8 кГц нечитаемы — по умолчанию large-v3-turbo (~900 МБ памяти)
+ARG WHISPER_MODELS="large-v3-turbo-q5_0"
 RUN apk add --no-cache build-base cmake git curl
 RUN git clone --depth 1 --branch "$WHISPER_VERSION" https://github.com/ggml-org/whisper.cpp /src
 WORKDIR /src

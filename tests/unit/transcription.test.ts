@@ -71,9 +71,9 @@ describe('вспомогательное', () => {
     expect(readSegments([{ text: 'a', startMs: 1 }, { foo: 1 }])).toHaveLength(1);
   });
 
-  it('modelFileName знает только малые квантованные модели', () => {
+  it('modelFileName знает только квантованные модели из образа', () => {
     expect(modelFileName('base-q5')).toBe('ggml-base-q5_1.bin');
-    expect(modelFileName('small-q5')).toBe('ggml-small-q5_1.bin');
+    expect(modelFileName('large-v3-turbo-q5')).toBe('ggml-large-v3-turbo-q5_0.bin');
     expect(() => modelFileName('large-v3')).toThrow();
   });
 });

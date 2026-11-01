@@ -20,7 +20,11 @@ export type TranscriptionConfig = {
   whisperBin: string;
   threads: number;
   minFreeMb: number;
+  /** Начальная подсказка whisper: имена и термины, которые модель должна узнавать. */
+  prompt: string;
 };
+
+const DEFAULT_PROMPT = 'Разговор менеджера компании Vin2win с клиентом.';
 
 function intEnv(name: string, fallback: number, min = 1): number {
   const value = Number.parseInt(process.env[name] ?? '', 10);
@@ -30,7 +34,7 @@ function intEnv(name: string, fallback: number, min = 1): number {
 export function transcriptionConfig(): TranscriptionConfig {
   return {
     enabled: process.env.TRANSCRIPTION_ENABLED === 'true',
-    model: process.env.TRANSCRIPTION_MODEL || 'base-q5',
+    model: process.env.TRANSCRIPTION_MODEL || 'large-v3-turbo-q5',
     language: process.env.TRANSCRIPTION_LANGUAGE || 'ru',
     maxAttempts: intEnv('TRANSCRIPTION_MAX_ATTEMPTS', 3),
     managerChannel: process.env.TRANSCRIPTION_MANAGER_CHANNEL === 'left' ? 'left' : 'right',
@@ -39,15 +43,24 @@ export function transcriptionConfig(): TranscriptionConfig {
     whisperBin: process.env.WHISPER_BIN || 'whisper-cli',
     threads: intEnv('TRANSCRIPTION_THREADS', 2),
     minFreeMb: intEnv('TRANSCRIPTION_MIN_FREE_MB', 1024, 0),
+    prompt: process.env.TRANSCRIPTION_PROMPT ?? DEFAULT_PROMPT,
   };
 }
 
 /**
- * Имя модели в конфиге — короткое (`base-q5`), файл — как его публикует
- * whisper.cpp (`ggml-base-q5_1.bin`).
+ * Имя модели в конфиге — короткое (`large-v3-turbo-q5`), файл — как его
+ * публикует whisper.cpp. Малые модели квантуются в q5_1, крупные — в q5_0.
+ * base/small на телефонном звуке 8 кГц выдают нечитаемый текст.
  */
+const MODEL_FILES: Record<string, string> = {
+  'base-q5': 'ggml-base-q5_1.bin',
+  'small-q5': 'ggml-small-q5_1.bin',
+  'medium-q5': 'ggml-medium-q5_0.bin',
+  'large-v3-turbo-q5': 'ggml-large-v3-turbo-q5_0.bin',
+};
+
 export function modelFileName(model: string): string {
-  const match = /^(tiny|base|small)-q5$/.exec(model);
-  if (!match) throw new Error(`Неподдерживаемая модель транскрибации: ${model}`);
-  return `ggml-${match[1]}-q5_1.bin`;
+  const file = MODEL_FILES[model];
+  if (!file) throw new Error(`Неподдерживаемая модель транскрибации: ${model}`);
+  return file;
 }
