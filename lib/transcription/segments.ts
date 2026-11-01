@@ -29,10 +29,14 @@ const HALLUCINATIONS = [
 ];
 
 function cleanText(text: string): string {
-  return text
-    .replace(/\[[^\]]*\]|\([^)]*\)|\*[^*]*\*/g, ' ') // [музыка], (смех), *шум*
-    .replace(/\s+/g, ' ')
-    .trim();
+  return (
+    text
+      .replace(/\[[^\]]*\]|\([^)]*\)|\*[^*]*\*/g, ' ') // [музыка], (смех), *шум*
+      // Тире смены реплики как в субтитрах: «-Добрый день. -Добрый день.»
+      .replace(/(^|\s)[-–—]\s*(?=\S)/g, '$1')
+      .replace(/\s+/g, ' ')
+      .trim()
+  );
 }
 
 export function isNoise(text: string): boolean {

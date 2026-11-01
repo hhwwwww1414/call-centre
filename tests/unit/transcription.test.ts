@@ -34,6 +34,14 @@ describe('parseWhisperJson', () => {
     expect(segments.map((s) => s.text)).toEqual(['Алло, слушаю']);
   });
 
+  it('убирает тире смены реплики, но не дефисы в словах', () => {
+    const [segment] = parseWhisperJson(
+      whisper([0, 2000, ' -Добрый день. - Как-то так. — Ладно']),
+      'client',
+    );
+    expect(segment?.text).toBe('Добрый день. Как-то так. Ладно');
+  });
+
   it('склеивает подряд повторённую фразу', () => {
     const segments = parseWhisperJson(
       whisper([0, 1000, ' Да.'], [1500, 2500, ' Да.'], [9000, 9500, ' Да.']),
