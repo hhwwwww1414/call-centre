@@ -52,6 +52,8 @@ export const callFiltersSchema = z.object({
   status: z.nativeEnum(CallStatus).optional(),
   outcome: z.nativeEnum(CallOutcome).optional(),
   userId: z.string().optional(),
+  /** «Только мои»: сервер сам подставляет id текущего пользователя. */
+  mine: z.coerce.boolean().optional(),
   search: z.string().trim().max(120).optional(),
   hasRecording: z.coerce.boolean().optional(),
   hasComment: z.coerce.boolean().optional(),

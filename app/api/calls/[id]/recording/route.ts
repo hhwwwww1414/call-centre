@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { handleRoute, notFound } from '@/lib/api';
-import { callScopeFilter, requireUser } from '@/lib/auth/rbac';
+import { callReadScopeFilter, requireUser } from '@/lib/auth/rbac';
 import { prisma } from '@/lib/db';
 import { logger } from '@/lib/logger';
 import { archiveRecording } from '@/lib/services/recordings';
@@ -21,7 +21,7 @@ export async function GET(_request: Request, { params }: Params) {
     const user = await requireUser();
     const { id } = await params;
     const call = await prisma.call.findFirst({
-      where: { id, ...callScopeFilter(user) },
+      where: { id, ...callReadScopeFilter(user) },
       select: { id: true, recordingReady: true, recordingUrl: true, recordingKey: true },
     });
     if (!call?.recordingReady) throw notFound('Записи разговора нет');

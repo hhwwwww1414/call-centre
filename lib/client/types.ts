@@ -157,6 +157,8 @@ export type CallDetailsResponse = {
   };
   history: CallHistoryItem[];
   marketplaceProfile: string | null;
+  /** false — звонок коллеги: открыт только на просмотр. */
+  canEdit: boolean;
 };
 
 export type Kpi = {

@@ -42,6 +42,24 @@ export function callScopeFilter(user: SessionUser, requestedUserId?: string | nu
   if (!canSeeAllCalls(user.role)) {
     return { userId: user.id };
   }
+  return requestedUserFilter(requestedUserId);
+}
+
+/**
+ * Фильтр для просмотра: журнал, карточка, запись и расшифровка звонка.
+ * Звонки коллег видят все роли, чтобы менеджеры учились друг у друга.
+ * Править звонок по-прежнему можно только в пределах callScopeFilter.
+ */
+export function callReadScopeFilter(_user: SessionUser, requestedUserId?: string | null) {
+  return requestedUserFilter(requestedUserId);
+}
+
+/** Может ли пользователь править звонок (исход, итог, комментарий, теги). */
+export function canEditCall(user: SessionUser, callUserId: string | null): boolean {
+  return canSeeAllCalls(user.role) || callUserId === user.id;
+}
+
+function requestedUserFilter(requestedUserId?: string | null) {
   if (requestedUserId === 'unassigned') return { userId: null };
   if (requestedUserId) return { userId: requestedUserId };
   return {};

@@ -3,8 +3,10 @@ import { forbidden, redirect } from 'next/navigation';
 
 import { auth } from '@/auth';
 import {
+  canEditCall,
   canRetryTranscription,
   canSeeAllCalls,
+  callReadScopeFilter,
   callScopeFilter,
   isAdmin,
   type SessionUser,
@@ -12,7 +14,14 @@ import {
 import { prisma } from '@/lib/db';
 
 // Правила видимости живут в lib/auth/scope.ts — там же они и тестируются
-export { canRetryTranscription, canSeeAllCalls, callScopeFilter, isAdmin };
+export {
+  canEditCall,
+  canRetryTranscription,
+  canSeeAllCalls,
+  callReadScopeFilter,
+  callScopeFilter,
+  isAdmin,
+};
 export type { SessionUser };
 
 export class AuthError extends Error {

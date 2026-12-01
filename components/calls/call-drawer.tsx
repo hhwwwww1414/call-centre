@@ -84,7 +84,7 @@ function DrawerBody({
     );
   }
 
-  const { call, history, marketplaceProfile } = data;
+  const { call, history, marketplaceProfile, canEdit } = data;
   const number = externalNumber(call);
   const contact = call.contact;
   const who = contact ? contactIdentity({ ...contact, phoneE164: number }) : null;
@@ -146,7 +146,7 @@ function DrawerBody({
           {call.recordingReady ? (
             <AudioPlayer src={`/api/calls/${call.id}/recording`} callId={call.id} />
           ) : null}
-          <CallEditors call={call} />
+          <CallEditors call={call} readOnly={!canEdit} />
           <ContactHistory
             history={history}
             timezone={timezone}
@@ -164,7 +164,10 @@ function DrawerBody({
  */
 export function CallEditors({
   call,
+  readOnly = false,
 }: {
+  /** Звонок коллеги: всё видно, но ничего не правится (сервер тоже не даст). */
+  readOnly?: boolean;
   call: {
     id: string;
     status: CallStatus;
@@ -197,7 +200,10 @@ export function CallEditors({
   const resultLocked = answered && call.outcome === 'NEW';
 
   return (
-    <div className="flex flex-col gap-5">
+    <fieldset disabled={readOnly} className="flex min-w-0 flex-col gap-5">
+      {readOnly ? (
+        <p className="text-2xs text-[var(--text-muted)]">{ru.calls.readOnlyHint}</p>
+      ) : null}
       <section className="flex flex-col gap-2">
         <SectionLabel>{ru.callResult.outcome}</SectionLabel>
         <div className="flex flex-wrap gap-1.5">
@@ -294,7 +300,7 @@ export function CallEditors({
       />
 
       <TagsEditor tags={call.tags} onChange={(tags) => save({ tags })} />
-    </div>
+    </fieldset>
   );
 }
 

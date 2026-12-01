@@ -34,6 +34,8 @@ export type CallFiltersValue = {
   hasRecording: boolean;
   hasComment: boolean;
   important: boolean;
+  /** «Только мои» — для тех, у кого нет выбора менеджера. */
+  mine: boolean;
 };
 
 export const EMPTY_FILTERS: CallFiltersValue = {
@@ -42,6 +44,7 @@ export const EMPTY_FILTERS: CallFiltersValue = {
   hasRecording: false,
   hasComment: false,
   important: false,
+  mine: false,
 };
 
 const ALL = '__all__';
@@ -56,6 +59,7 @@ export function countActiveFilters(value: CallFiltersValue): number {
   if (value.hasRecording) count += 1;
   if (value.hasComment) count += 1;
   if (value.important) count += 1;
+  if (value.mine) count += 1;
   if (value.period.preset !== EMPTY_FILTERS.period.preset) count += 1;
   return count;
 }
@@ -260,6 +264,16 @@ function FilterControls({
       </Field>
 
       <div className="flex flex-col gap-2 pb-1 md:flex-row md:items-center md:gap-4">
+        {showManagerFilter ? null : (
+          <label className="flex min-h-11 items-center gap-2 text-xs text-[var(--text-secondary)] md:min-h-0">
+            <Switch
+              checked={value.mine}
+              onCheckedChange={(checked) => set({ mine: checked })}
+              aria-label={ru.calls.onlyMine}
+            />
+            {ru.calls.onlyMine}
+          </label>
+        )}
         <label className="flex min-h-11 items-center gap-2 text-xs text-[var(--text-secondary)] md:min-h-0">
           <Switch
             checked={value.hasRecording}

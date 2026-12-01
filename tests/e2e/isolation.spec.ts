@@ -3,31 +3,38 @@ import { expect, test } from '@playwright/test';
 import { ADMIN, currentUser, MANAGER, requireCredentials, signIn } from './helpers';
 
 /** Критерии приёмки 4 и 5: изоляция данных и закрытая админка. */
-test.describe('Изоляция данных менеджера', () => {
-  test.skip(
-    !requireCredentials(MANAGER),
-    'не заданы E2E_MANAGER_EMAIL / E2E_MANAGER_PASSWORD',
-  );
+test.describe('Права менеджера', () => {
+  test.skip(!requireCredentials(MANAGER), 'не заданы E2E_MANAGER_EMAIL / E2E_MANAGER_PASSWORD');
 
-  test('менеджер не видит чужие звонки даже с подставленным userId', async ({ page }) => {
+  test('журнал общий, «Только мои» — только свои звонки', async ({ page }) => {
     await signIn(page, MANAGER);
     const me = await currentUser(page);
     expect(me).not.toBeNull();
 
-    const own = await (await page.request.get('/api/calls?preset=30d&limit=50')).json();
-    const foreignOwners = own.items.filter(
-      (item: { user: { id: string } | null }) => item.user && item.user.id !== me?.id,
+    const mine = await (await page.request.get('/api/calls?preset=30d&limit=50&mine=true')).json();
+    const foreign = mine.items.filter(
+      (item: { user: { id: string } | null }) => item.user?.id !== me?.id,
     );
-    expect(foreignOwners, 'в своей выдаче не должно быть чужих звонков').toHaveLength(0);
+    expect(foreign, 'с «Только мои» в выдаче не должно быть чужих звонков').toHaveLength(0);
+  });
 
-    // Подставляем чужой userId — сервер обязан его проигнорировать
-    const forged = await (
-      await page.request.get('/api/calls?preset=30d&limit=50&userId=someone-else')
-    ).json();
-    const leaked = forged.items.filter(
-      (item: { user: { id: string } | null }) => item.user && item.user.id !== me?.id,
+  test('менеджер не может править звонок коллеги', async ({ page }) => {
+    await signIn(page, MANAGER);
+    const me = await currentUser(page);
+
+    const all = await (await page.request.get('/api/calls?preset=30d&limit=200')).json();
+    const colleagueCall = all.items.find(
+      (item: { user: { id: string } | null }) => item.user?.id !== me?.id,
     );
-    expect(leaked, 'подстановка чужого userId не должна открывать чужие звонки').toHaveLength(0);
+    test.skip(!colleagueCall, 'за 30 дней нет чужих звонков');
+
+    const details = await (await page.request.get(`/api/calls/${colleagueCall.id}`)).json();
+    expect(details.canEdit).toBe(false);
+
+    const patch = await page.request.patch(`/api/calls/${colleagueCall.id}`, {
+      data: { comment: 'чужой звонок' },
+    });
+    expect(patch.status()).toBe(404);
   });
 
   test('менеджер получает 403 на /admin/*, а не пустой экран', async ({ page }) => {

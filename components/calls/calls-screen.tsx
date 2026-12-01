@@ -56,14 +56,15 @@ export function CallsScreen({ role, timezone, initialCallId = null }: Props) {
       direction: filters.direction,
       status: filters.status,
       outcome: filters.outcome,
-      userId: filters.userId,
+      userId: isAdmin ? filters.userId : undefined,
+      mine: (!isAdmin && filters.mine) || undefined,
       search: debouncedSearch.trim() || undefined,
       hasRecording: filters.hasRecording || undefined,
       hasComment: filters.hasComment || undefined,
       important: filters.important || undefined,
       limit: 50,
     }),
-    [filters, debouncedSearch],
+    [filters, debouncedSearch, isAdmin],
   );
 
   const { data, isLoading, isError, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } =
@@ -95,7 +96,11 @@ export function CallsScreen({ role, timezone, initialCallId = null }: Props) {
     Boolean(filters.direction || filters.status || filters.outcome || filters.userId) ||
     filters.hasRecording ||
     filters.hasComment ||
-    filters.important;
+    filters.important ||
+    filters.mine;
+
+  // В общем журнале нужно видеть, чей это звонок
+  const showManager = isAdmin || !filters.mine;
 
   return (
     <div className="flex flex-col gap-4">
@@ -135,7 +140,7 @@ export function CallsScreen({ role, timezone, initialCallId = null }: Props) {
 
       <Card className="overflow-hidden max-md:border-0 max-md:bg-transparent max-md:shadow-none">
         {isLoading ? (
-          <TableSkeleton rows={8} columns={isAdmin ? 7 : 6} />
+          <TableSkeleton rows={8} columns={showManager ? 7 : 6} />
         ) : isError ? (
           <EmptyState
             title={ru.errors.loadFailed}
@@ -164,7 +169,7 @@ export function CallsScreen({ role, timezone, initialCallId = null }: Props) {
             <CallTable
               calls={calls}
               timezone={timezone}
-              showManager={isAdmin}
+              showManager={showManager}
               selectedId={selectedId}
               onSelect={openCall}
             />

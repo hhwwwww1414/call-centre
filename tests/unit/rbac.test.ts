@@ -1,7 +1,14 @@
 import { Role } from '@prisma/client';
 import { describe, expect, it } from 'vitest';
 
-import { callScopeFilter, canSeeAllCalls, isAdmin, type SessionUser } from '@/lib/auth/scope';
+import {
+  callReadScopeFilter,
+  callScopeFilter,
+  canEditCall,
+  canSeeAllCalls,
+  isAdmin,
+  type SessionUser,
+} from '@/lib/auth/scope';
 
 function user(role: Role, id = 'user-1'): SessionUser {
   return {
@@ -55,5 +62,32 @@ describe('callScopeFilter — изоляция данных', () => {
 
   it('админ может отобрать нераспределённые звонки', () => {
     expect(callScopeFilter(user(Role.ADMIN), 'unassigned')).toEqual({ userId: null });
+  });
+});
+
+describe('callReadScopeFilter — общий журнал', () => {
+  it('менеджер видит звонки коллег', () => {
+    expect(callReadScopeFilter(user(Role.MANAGER, 'me'))).toEqual({});
+  });
+
+  it('«Только мои» и выбор менеджера сужают выдачу', () => {
+    expect(callReadScopeFilter(user(Role.MANAGER, 'me'), 'me')).toEqual({ userId: 'me' });
+    expect(callReadScopeFilter(user(Role.MANAGER, 'me'), 'colleague')).toEqual({
+      userId: 'colleague',
+    });
+    expect(callReadScopeFilter(user(Role.ADMIN), 'unassigned')).toEqual({ userId: null });
+  });
+});
+
+describe('canEditCall — править можно только свои', () => {
+  it('менеджер правит свой звонок, но не звонок коллеги', () => {
+    expect(canEditCall(user(Role.MANAGER, 'me'), 'me')).toBe(true);
+    expect(canEditCall(user(Role.MANAGER, 'me'), 'colleague')).toBe(false);
+    expect(canEditCall(user(Role.MANAGER, 'me'), null)).toBe(false);
+  });
+
+  it('админ и супервайзер правят любые', () => {
+    expect(canEditCall(user(Role.ADMIN), 'colleague')).toBe(true);
+    expect(canEditCall(user(Role.SUPERVISOR), null)).toBe(true);
   });
 });

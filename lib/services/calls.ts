@@ -1,6 +1,11 @@
 import { CallOutcome, CallStatus, type Prisma } from '@prisma/client';
 
-import { callScopeFilter, type SessionUser } from '@/lib/auth/rbac';
+import {
+  callReadScopeFilter,
+  callScopeFilter,
+  canEditCall,
+  type SessionUser,
+} from '@/lib/auth/rbac';
 import { prisma } from '@/lib/db';
 import { marketplaceProfileUrl } from '@/lib/services/marketplace';
 import { digitsOnly } from '@/lib/phone';
@@ -37,14 +42,14 @@ export const CALL_LIST_SELECT = {
 export type CallListItem = Prisma.CallGetPayload<{ select: typeof CALL_LIST_SELECT }>;
 
 /**
- * Where-условие журнала. Изоляция данных прибивается здесь: менеджеру
- * всегда подставляется его userId, что бы ни пришло с клиента (ТЗ 3.2).
+ * Where-условие журнала. Журнал общий: менеджеры видят звонки друг друга,
+ * а «Только мои» сужает выдачу до звонков текущего пользователя.
  */
 export function buildCallWhere(user: SessionUser, filters: CallFilters): Prisma.CallWhereInput {
   const period = resolvePeriod(filters.preset, user.timezone, filters.from, filters.to);
 
   const where: Prisma.CallWhereInput = {
-    ...callScopeFilter(user, filters.userId),
+    ...callReadScopeFilter(user, filters.mine ? user.id : filters.userId),
     startedAt: { gte: period.from, lte: period.to },
   };
 
@@ -113,7 +118,7 @@ export async function listCalls(user: SessionUser, filters: CallFilters): Promis
 
 export async function getCallForUser(user: SessionUser, callId: string) {
   const call = await prisma.call.findFirst({
-    where: { id: callId, ...callScopeFilter(user) },
+    where: { id: callId, ...callReadScopeFilter(user) },
     select: {
       ...CALL_LIST_SELECT,
       // В карточке звонка клиента опознают и дополняют на месте
@@ -155,6 +160,7 @@ export async function getCallForUser(user: SessionUser, callId: string) {
     account && !account.removedAt ? marketplaceProfileUrl(account.id) : null;
 
   // История общения с тем же контактом — в пределах прав текущего пользователя
+  // (как в карточке клиента: менеджер видит здесь только свои звонки)
   const history = call.contact
     ? await prisma.call.findMany({
         where: {
@@ -177,7 +183,12 @@ export async function getCallForUser(user: SessionUser, callId: string) {
       })
     : [];
 
-  return { call, history, marketplaceProfile };
+  return {
+    call,
+    history,
+    marketplaceProfile,
+    canEdit: canEditCall(user, call.user?.id ?? null),
+  };
 }
 
 // Дозвон — факт телефонии: так входящие и нераспределённые звонки не пропадают

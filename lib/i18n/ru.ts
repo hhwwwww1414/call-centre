@@ -147,6 +147,8 @@ export const ru = {
     unassigned: 'Не распределён',
     hasRecording: 'Есть запись',
     hasComment: 'Есть комментарий',
+    onlyMine: 'Только мои',
+    readOnlyHint: 'Звонок коллеги — только просмотр',
     filterDirection: 'Направление',
     filterStatus: 'Статус',
     filterOutcome: 'Результат',

@@ -1,5 +1,5 @@
 import { handleRoute, notFound } from '@/lib/api';
-import { callScopeFilter, canRetryTranscription, requireUser } from '@/lib/auth/rbac';
+import { callReadScopeFilter, canRetryTranscription, requireUser } from '@/lib/auth/rbac';
 import { prisma } from '@/lib/db';
 import { transcriptionConfig } from '@/lib/transcription/config';
 import { readSegments } from '@/lib/transcription/segments';
@@ -9,13 +9,13 @@ export const dynamic = 'force-dynamic';
 
 type Params = { params: Promise<{ id: string }> };
 
-/** Расшифровка видна тем же, кому видна сама запись (callScopeFilter). */
+/** Расшифровка видна тем же, кому видна сама запись (callReadScopeFilter). */
 export async function GET(_request: Request, { params }: Params) {
   return handleRoute(async () => {
     const user = await requireUser();
     const { id } = await params;
     const call = await prisma.call.findFirst({
-      where: { id, ...callScopeFilter(user) },
+      where: { id, ...callReadScopeFilter(user) },
       select: {
         recordingReady: true,
         transcript: {
